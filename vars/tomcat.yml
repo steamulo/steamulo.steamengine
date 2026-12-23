@@ -19,16 +19,20 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display project status
     command: |
-      systemctl status {{ steamengine_project_name }}
+      systemctl --no-pager status {{ steamengine_project_name }}
   - name: log
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true
   - name: fixpermissions
     description: Restore project files and folders permissions
     command: |
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_project_root_path }}/tomcat/webapps/ROOT
+
+      runuser -u {{ steamengine_project_user }} -- bash <<"AS_PROJECT"
       if [ -d "{{ steamengine_project_root_path }}/tomcat/webapps/ROOT" ]; then
-          chown -R {{ steamengine_project_user }}:{{ steamengine_app_user }} {{ steamengine_project_root_path }}/tomcat/webapps/ROOT
 
           {% if steamengine_tomcat_allow_insecure_write_root %}
               chmod -R u=rwx,g=rwx,o= {{ steamengine_project_root_path }}/tomcat/webapps/ROOT
@@ -42,3 +46,4 @@ steamengine_wrapper_scripts_base:
           {% endif %}
 
       fi
+      AS_PROJECT

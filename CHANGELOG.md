@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### Unreleased
+
+- [SECURITY] The steamengine script is installed in a root-owned folder, /opt/steamengine/<project>. /<project>/bin/steamengine stays as a link to it. Updating is recommended
+- [SECURITY] *fixpermissions* and *drush_fix_permissions* stay inside the project and its storage
+- [SECURITY] *log*, pm2 and the chmod part of *fixpermissions* run without root, *status* prints without a pager
+
+### Breaking Changes
+
+- `sudo /<project>/bin/steamengine` is refused: call it without sudo
+- From a version older than 2.7.0, stop a nodejs, springboot or tomcat application before the update
+- The first update needs the *steamengine_structure* and *steamengine_runtime* tags, not *steamengine_deploy* alone
+- *fixpermissions* leaves alone folders reached through a link that leads outside the project and its storage
+
 #### [2.8.0](https://github.com/STEAMULO/steamulo.steamengine/compare/2.7.2...2.8.0)
 
 > 7 December 2023

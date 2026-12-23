@@ -3,7 +3,7 @@
 - name: Create steamengine bin
   ansible.builtin.template:
     src: "steamengine_wrapper.sh.j2"
-    dest: "{{ steamengine_bin_path }}/steamengine"
+    dest: "{{ steamengine_wrapper_path }}"
     owner: "root"
     group: "{{ steamengine_project_user }}"
     mode: 0750
@@ -11,12 +11,22 @@
 - name: Create sudo configuration
   ansible.builtin.copy:
     content: |
-      {{ steamengine_project_name }} ALL= NOPASSWD: /{{ steamengine_project_name }}/bin/steamengine *
+      {{ steamengine_project_name }} ALL= NOPASSWD: {{ steamengine_wrapper_path }} *
 
     dest: "/etc/sudoers.d/10-{{ steamengine_project_name }}"
     owner: root
     group: root
     mode: 0440
+    validate: visudo -cf %s
+
+# "force" replaces the script that versions up to 2.10.3 installed here.
+- name: Keep the usual path as a link
+  ansible.builtin.file:
+    src: "{{ steamengine_wrapper_path }}"
+    dest: "{{ steamengine_bin_path }}/steamengine"
+    state: link
+    force: true
+    follow: false
 
 - name: Grant syslog user write access to logs directory
   ansible.builtin.acl:

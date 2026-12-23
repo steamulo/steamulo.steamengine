@@ -26,8 +26,8 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display php-fpm and http server status
     command: |
-      systemctl status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
-      systemctl status nginx
+      systemctl --no-pager status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
+      systemctl --no-pager status nginx
   - name: reload
     description: Reload http server configuration
     command: |
@@ -36,31 +36,36 @@ steamengine_wrapper_scripts_base:
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_sf_external_logs_path }}/*.log
+    run_as_project_user: true
   - name: fixpermissions
     description: Restore project files and folders permissions
     command: |
-      find -L {{ steamengine_project_root_path_web }} \
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_project_root_path_web }}
       {% for value in steamengine_sf_path_with_write_permission %}
-        -not -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      take_back {{ steamengine_project_root_path_web }}/{{ value }}
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        -not -path '/{{ steamengine_project_name }}/{{ value.symlink_src }}*' \
+      take_back {{ steamengine_persistent_base_path }}/{{ value.path }}
       {% endfor %}
-        -not -path '{{ steamengine_project_root_path_web }}/.env.local' \
-        -print0 | xargs -0 chmod 'u=rwx,g=rx,o='
 
-      find -L {{ steamengine_project_root_path_web }} \
-        -not -path '{{ steamengine_project_root_path_web }}/.env.local' \
-        -print0 | xargs -0 chown {{ steamengine_project_user }}:{{ steamengine_app_user }}
+      runuser -u {{ steamengine_project_user }} -- bash <<"AS_PROJECT"
+      find {{ steamengine_project_root_path_web }} ! -type l \
+      {% for value in steamengine_sf_path_with_write_permission %}
+        ! -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      {% endfor %}
+        ! -path '{{ steamengine_project_root_path_web }}/.env.local' \
+        -exec chmod 'u=rwx,g=rx,o=' {} +
 
       chmod -R 'u=rwx,g=rwx,o=' \
       {% for value in steamengine_sf_path_with_write_permission %}
         {{ steamengine_project_root_path_web }}/{{ value }} \
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        /{{ steamengine_project_name }}/{{ value.symlink_src }} \
+        {{ steamengine_persistent_base_path }}/{{ value.path }} \
       {% endfor %}
       || :
+      AS_PROJECT
   - name: cache_clear
     description: "Clear symfony cache prod"
     command: "{{ steamengine_php_bin_path }} -d memory_limit=1024M bin/console cache:clear --env=prod"

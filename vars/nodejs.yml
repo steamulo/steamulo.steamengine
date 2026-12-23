@@ -17,27 +17,35 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display project status
     command: |
-      systemctl status {{ steamengine_project_name }}
-      HOME={{ steamengine_project_root_path }} PM2_HOME={{ steamengine_project_root_path }}/pm2 /usr/local/lib/npm/bin/pm2 show {{ steamengine_project_name }}
+      systemctl --no-pager status {{ steamengine_project_name }}
+      runuser -u {{ steamengine_app_user }} -- env HOME={{ steamengine_project_root_path }} PM2_HOME={{ steamengine_project_root_path }}/pm2 /usr/local/lib/npm/bin/pm2 show {{ steamengine_project_name }}
   - name: monit
     description: Monitor project
     command: |
       HOME={{ steamengine_project_root_path }} PM2_HOME={{ steamengine_project_root_path }}/pm2 /usr/local/lib/npm/bin/pm2 monit
+    run_as_app_user: true
   - name: log
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true
   - name: fixpermissions
     description: Restore project files and folders permissions
     command: |
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_project_root_path_web }}
+      {% for item in steamengine_nodejs_allowed_write_paths -%}
+      take_back {{ steamengine_project_root_path_web }}/{{ item }}
+      {% endfor %}
+
+      runuser -u {{ steamengine_project_user }} -- bash <<"AS_PROJECT"
       if [ -d "{{ steamengine_project_root_path_web }}" ]; then
-        chown -R {{ steamengine_project_user }}:{{ steamengine_app_user }} {{ steamengine_project_root_path_web }}
         chmod -R u=rwx,g=rx,o= {{ steamengine_project_root_path_web }}
         {% for item in steamengine_nodejs_allowed_write_paths -%}
         if [ -d "{{ steamengine_project_root_path_web }}/{{ item }}" ]; then
-          chown -R {{ steamengine_project_user }}:{{ steamengine_app_user }} {{ steamengine_project_root_path_web }}/{{ item }}
           chmod -R u=rwx,g=rwx,o= {{ steamengine_project_root_path_web }}/{{ item }}
         fi
         {% endfor %}
 
       fi
+      AS_PROJECT

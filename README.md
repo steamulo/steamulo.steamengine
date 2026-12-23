@@ -60,6 +60,24 @@ Examples for different project types can be found under the molecule folder:
 * [Symfony](molecule/symfony/converge.yml)
 * [Wordpress](molecule/wordpress/converge.yml)
 
+The steamengine script
+------------
+
+The role installs the script in `/opt/steamengine/<project>/steamengine`, owned by root. `/<project>/bin/steamengine` is a
+link to it: keep calling `/<project>/bin/steamengine <command>`, without `sudo` in front. The script asks for sudo itself, and
+`sudo /<project>/bin/steamengine` is refused.
+
+Commands that read or run the project's files do so as the project's account or as the application. Commands of
+`steamengine_wrapper_scripts_extra` and `steamengine_crons` still run as root unless `run_as_app_user: true`: set it on every
+command that runs the project's code (`bin/console`, `drush`, a script of the build).
+
+Updating a machine from version 2.10.3 or older, which is recommended: play the `steamengine_structure` and
+`steamengine_runtime` tags (or the whole role) before, or with, the first deployment. `steamengine_deploy` alone fails there, as
+the script is not installed yet. From a version older than 2.7.0, stop a nodejs, springboot or tomcat application first: 2.7.0
+moved the application account's home, and `usermod` refuses while one of its processes runs.
+
+`tests/wrapper/run.sh` deploys every project type in a container and checks the script's owner, its sudo rule and its commands.
+
 Development
 ------------
 

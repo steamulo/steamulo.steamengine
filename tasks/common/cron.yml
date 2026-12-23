@@ -10,6 +10,6 @@
     special_time: "{{ item.special_time | default(omit) }}"
     weekday: "{{ item.weekday | default(omit) }}"
     disabled: "{{ item.disabled | default(omit) }}"
-    job: "{{ steamengine_bin_path }}/steamengine {{ item.name }} >> {{ steamengine_logs_path }}/cron_{{ item.name }}.log 2>&1"
+    job: "{{ steamengine_wrapper_path }} {{ item.name }} >> {{ steamengine_logs_path }}/cron_{{ item.name }}.log 2>&1"
     user: "{{ steamengine_project_user }}"
   loop: "{{ steamengine_crons }}"

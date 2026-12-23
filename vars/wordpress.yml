@@ -24,7 +24,7 @@ steamengine_wrapper_scripts_base:
   - name: status-php
     description: Display php-fpm and http server status
     command: |
-      systemctl status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
+      systemctl --no-pager status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
   - name: start-nginx
     description: Start http server
     command: |
@@ -44,33 +44,38 @@ steamengine_wrapper_scripts_base:
   - name: status-nginx
     description: Display the http server status
     command: |
-      systemctl status nginx
+      systemctl --no-pager status nginx
   - name: log
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true
   - name: fixpermissions
     description: Restore project files and folders permissions
     command: |
-      find -L {{ steamengine_project_wordpress_current_release_path }} \
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_project_wordpress_current_release_path }}
       {% for value in steamengine_wp_path_with_write_permission %}
-        -not -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      take_back {{ steamengine_project_root_path_web }}/{{ value }}
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        -not -path '/{{ steamengine_project_name }}/{{ value.symlink_src }}*' \
+      take_back {{ steamengine_persistent_base_path }}/{{ value.path }}
       {% endfor %}
-        -not -path '{{ steamengine_project_root_path_web }}/.env' \
-        -print0 | xargs -0 chmod 'u=rwx,g=rx,o='
 
-      find -L {{ steamengine_project_wordpress_current_release_path }} \
-        -not -path '{{ steamengine_project_root_path_web }}/.env' \
-        -print0 | xargs -0 chown {{ steamengine_project_user }}:{{ steamengine_app_user }}
+      runuser -u {{ steamengine_project_user }} -- bash <<"AS_PROJECT"
+      find {{ steamengine_project_wordpress_current_release_path }} ! -type l \
+      {% for value in steamengine_wp_path_with_write_permission %}
+        ! -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      {% endfor %}
+        ! -path '{{ steamengine_project_root_path_web }}/.env' \
+        -exec chmod 'u=rwx,g=rx,o=' {} +
 
       chmod -R 'u=rwx,g=rwx,o=' \
       {% for value in steamengine_wp_path_with_write_permission %}
         {{ steamengine_project_root_path_web }}/{{ value }} \
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        /{{ steamengine_project_name }}/{{ value.symlink_src }} \
+        {{ steamengine_persistent_base_path }}/{{ value.path }} \
       {% endfor %}
       || :
+      AS_PROJECT

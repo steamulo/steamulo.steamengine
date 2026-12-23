@@ -21,8 +21,9 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display the http server status
     command: |
-      systemctl status nginx
+      systemctl --no-pager status nginx
   - name: log
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true

@@ -18,6 +18,20 @@ steamengine_wrapper_extra_services: |
 
 steamengine_wrapper_scripts: "{{ steamengine_wrapper_scripts_base | union(steamengine_wrapper_scripts_extra) | union(steamengine_wrapper_scripts_cron) | union(steamengine_wrapper_extra_services) }}"
 
+# Shell function for the wrapper: gives a folder of the project back to the
+# project's account. It stays inside the project and its storage.
+steamengine_wrapper_take_back: |
+  take_back() {
+    [ -e "$1" ] || return 0
+    (
+      cd -P -- "$1" || exit 1
+      case "$(/bin/pwd -P)/" in
+        "$(readlink -f {{ steamengine_home_path }})"/* | {{ steamengine_persistent_base_path }}/*) chown -hR {{ steamengine_project_user }}:{{ steamengine_app_user }} . ;;
+        *) echo "$1 leads outside {{ steamengine_home_path }}: left as it is" >&2 ;;
+      esac
+    )
+  }
+
 # USERS
 steamengine_project_user: "{{ steamengine_project_name }}"
 steamengine_app_user: "{{ steamengine_project_name }}app"
@@ -28,6 +42,11 @@ steamengine_project_root_path: "{{ steamengine_home_path }}/project_root"
 steamengine_project_root_path_web: "{{ steamengine_project_root_path }}/www"
 steamengine_conf_path: "{{ steamengine_home_path }}/conf"
 steamengine_bin_path: "{{ steamengine_home_path }}/bin"
+# Root-owned folder of the steamengine script.
+# {{ steamengine_bin_path }}/steamengine is a link to it.
+steamengine_wrapper_base_path: /opt/steamengine
+steamengine_wrapper_directory: "{{ steamengine_wrapper_base_path }}/{{ steamengine_project_name }}"
+steamengine_wrapper_path: "{{ steamengine_wrapper_directory }}/steamengine"
 steamengine_logs_path: "{{ steamengine_home_path }}/logs"
 steamengine_persistent_base_path: "/{{ steamengine_project_name }}/storage"
 

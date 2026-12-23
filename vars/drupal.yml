@@ -20,8 +20,8 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display php-fpm and http server status
     command: |
-      systemctl status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
-      systemctl status nginx
+      systemctl --no-pager status {{ (ansible_os_family == 'Debian') | ternary(steamengine_php_fpm_service_name, 'php-fpm') }}
+      systemctl --no-pager status nginx
   - name: reload
     description: Reload http server configuration
     command: |
@@ -30,36 +30,40 @@ steamengine_wrapper_scripts_base:
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true
   - name: fixpermissions
     description: Restore project files and folders permissions
     command: |
-      find -L {{ steamengine_project_root_path_web }} \
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_project_root_path_web }}
       {% for value in steamengine_drupal_path_with_write_permission %}
-        -not -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      take_back {{ steamengine_project_root_path_web }}/{{ value }}
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        -not -path '/{{ steamengine_project_name }}/{{ value.symlink_src }}*' \
+      take_back {{ steamengine_persistent_base_path }}/{{ value.path }}
       {% endfor %}
-        -exec chmod 'u=rwx,g=rx,o=' {} \;
 
-      find -L {{ steamengine_project_root_path_web }} \
-        -exec chown {{ steamengine_project_user }}:{{ steamengine_app_user }} {} \; \
-      || :
+      runuser -u {{ steamengine_project_user }} -- bash <<"AS_PROJECT"
+      find {{ steamengine_project_root_path_web }} ! -type l \
+      {% for value in steamengine_drupal_path_with_write_permission %}
+        ! -path '{{ steamengine_project_root_path_web }}/{{ value }}*' \
+      {% endfor %}
+        -exec chmod 'u=rwx,g=rx,o=' {} +
 
       chmod -R 'u=rwx,g=rwx,o=' \
       {% for value in steamengine_drupal_path_with_write_permission %}
         {{ steamengine_project_root_path_web }}/{{ value }} \
       {% endfor %}
       {% for value in steamengine_persistent_directories %}
-        /{{ steamengine_project_name }}/{{ value.symlink_src }} \
+        {{ steamengine_persistent_base_path }}/{{ value.path }} \
       {% endfor %}
       || :
+      AS_PROJECT
   - name: drush_fix_permissions
     description: Restore drush cache files permissions
     command: |
-      find -L {{ steamengine_home_path }}/.drush \
-        -exec chown {{ steamengine_project_user }}:{{ steamengine_app_user }} {} \; \
-      || :
+      {{ steamengine_wrapper_take_back }}
+      take_back {{ steamengine_home_path }}/.drush
   - name: drush_deploy
     description: "Deploy site with Drush command"
     command: "{{ steamengine_drupal_drush_launcher_path }} deploy -y"

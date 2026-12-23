@@ -14,7 +14,7 @@ display_usage() {
 
 if [ "$EUID" -ne 0 ]
 then
-    exec sudo "$0" "$@"
+    exec sudo {{ steamengine_wrapper_path }} "$@"
 fi
 
 # if less than two arguments supplied, display usage
@@ -39,6 +39,8 @@ while [ $# -gt 0 ]; do
   {{ item.name }})
     {% if item.run_as_app_user is defined and item.run_as_app_user %}
         cat <<"EOF" | sudo -u {{ steamengine_app_user }} bash
+    {% elif item.run_as_project_user is defined and item.run_as_project_user %}
+        cat <<"EOF" | runuser -u {{ steamengine_project_user }} -- bash
     {% else %}
         cat <<"EOF" | bash
     {% endif %}

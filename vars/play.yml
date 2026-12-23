@@ -18,8 +18,9 @@ steamengine_wrapper_scripts_base:
   - name: status
     description: Display project status
     command: |
-      systemctl status {{ steamengine_project_name }}
+      systemctl --no-pager status {{ steamengine_project_name }}
   - name: log
     description: Display and follow project logs
     command: |
       tail -f {{ steamengine_logs_path }}/*.log
+    run_as_project_user: true

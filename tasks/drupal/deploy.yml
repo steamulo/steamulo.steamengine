@@ -85,7 +85,7 @@
   register: root_path_web_directory
 
 - name: Fix permissions before updating source
-  ansible.builtin.command: "/{{ steamengine_project_name }}/bin/steamengine fixpermissions"
+  ansible.builtin.command: "{{ steamengine_wrapper_path }} fixpermissions"
   when: new_build_to_deploy and root_path_web_directory.stat.exists
   tags:
     - steamengine_deploy_drupal
@@ -196,7 +196,7 @@
     - steamengine_deploy_drupal
 
 - name: Fix drush cache permissions
-  ansible.builtin.command: "/{{ steamengine_project_name }}/bin/steamengine drush_fix_permissions"
+  ansible.builtin.command: "{{ steamengine_wrapper_path }} drush_fix_permissions"
   when: new_build_to_deploy or steamengine_drupal_initial_install
   tags:
     - steamengine_deploy_drupal

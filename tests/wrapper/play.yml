@@ -1,0 +1,31 @@
+---
+# One project of the type given by -e type=…, deployed from the image's local builds.
+- hosts: all
+  gather_facts: true
+  vars:
+    ext: { springboot: jar, tomcat: war }
+    steamengine_project_name: shop
+    steamengine_project_type: "{{ type }}"
+    steamengine_build_url: "file:///builds/{{ 'play' if type == 'play' else 'app' }}.{{ ext[type] | default('zip') }}"
+    steamengine_skip_checksum: true
+    steamengine_build_checksum: ""
+    steamengine_project_configuration: { KEY: value }
+    steamengine_nodejs_allowed_write_paths: [ up ]
+    steamengine_drupal_path_with_write_permission: [ up ]
+    steamengine_sf_path_with_write_permission: [ var/log, var/cache ]
+    steamengine_persistent_directories: "{{ [{'path': 'media', 'symlink_src': 'media' if type == 'wordpress' else 'project_root/www/media'}] if type in ['drupal', 'symfony', 'wordpress'] else [] }}"
+    steamengine_wrapper_scripts_extra:
+      - { name: whoami_root, description: As root, command: id -un }
+      - { name: whoami_app, description: As the application, command: id -un, run_as_app_user: true }
+    steamengine_wrapper_scripts_pre_deploy: [ whoami_app ]
+    steamengine_wrapper_scripts_post_deploy: [ whoami_root ]
+    steamengine_crons:
+      - { name: tick, description: Tick, command: id -un, minute: "0" }
+    # Their unit starts in project_root/www, which springboot and tomcat do not have, and
+    # adding one calls "restart", which wordpress does not have.
+    steamengine_extra_services: "{{ [] if type in ['springboot', 'tomcat', 'wordpress'] else [{'name': 'worker', 'description': 'Worker', 'command': '/bin/sleep infinity'}] }}"
+    steamengine_project_dump_bdd_url: ""
+    steamengine_tomcat_archive_sha512: "{{ tomcat_sha }}"
+  tasks:
+    - ansible.builtin.include_role:
+        name: steamulo.steamengine

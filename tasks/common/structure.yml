@@ -31,6 +31,17 @@
   with_items:
     - "{{ steamengine_bin_path }}"
 
+- name: Create the wrapper folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ steamengine_wrapper_base_path }}", group: root, mode: "0755" }
+    - { path: "{{ steamengine_wrapper_directory }}", group: "{{ steamengine_project_user }}", mode: "0750" }
+
 - name: Create project folder structure (4)
   ansible.builtin.file:
     path: "{{ item }}"
